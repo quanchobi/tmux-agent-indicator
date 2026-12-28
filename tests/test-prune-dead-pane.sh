@@ -92,4 +92,15 @@ tmux_cmd set-environment -g "TMUX_AGENT_PANE_%998_STATE" "done"
 tmux_cmd run-shell "$REPO_ROOT/agent-indicator.tmux"
 assert_empty "$(pane_keys "%998")" "plugin reload should prune state of closed panes"
 
-pass "closed panes are pruned and the animation exits"
+# An agent killed with its pane still reports `off`; another pane running the
+# same agent keeps its state.
+killed_pane="$(tmux_cmd split-window -d -P -F '#{pane_id}' -t "$PANE")"
+run_pane_state "$killed_pane" running claude
+run_pane_state "$PANE" running claude
+tmux_cmd kill-pane -t "$killed_pane"
+wait_until no_pane_keys "$killed_pane" || fail "state of killed pane was not pruned: $(pane_keys "$killed_pane")"
+run_pane_state "$killed_pane" off claude
+[ "$(get_env "TMUX_AGENT_PANE_${PANE}_STATE")" = "running" ] \
+    || fail "off from a closed pane should not clear another pane of the same agent"
+
+pass "closed panes are pruned, their late off is ignored and the animation exits"

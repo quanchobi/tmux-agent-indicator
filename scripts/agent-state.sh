@@ -307,6 +307,11 @@ if [ "$state" = "running" ] && [ -n "${TMUX_PANE:-}" ] \
 fi
 
 live_panes_load
+# An agent killed with its pane still reports `off`. The pane's state is pruned
+# without it; do not clear another pane running the same agent instead.
+if [ "$state" = "off" ] && [ -n "${TMUX_PANE:-}" ] && ! pane_is_live "$TMUX_PANE"; then
+    exit 0
+fi
 pane_id=$(resolve_target_pane "$agent")
 [ -n "$pane_id" ] || exit 0
 window_id=""
