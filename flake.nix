@@ -27,6 +27,22 @@
           pkgs = nixpkgs.legacyPackages.${system};
           hmModule = self.homeModules.default;
         };
+        # Also part of tests/run-all.sh, but there it needs a node that runs
+        # TypeScript, which distributions may disable.
+        pi-extension =
+          let
+            pkgs = nixpkgs.legacyPackages.${system};
+            plugin = self.packages.${system}.default;
+          in
+          pkgs.runCommand "tmux-agent-indicator-pi-extension-check"
+            {
+              nativeBuildInputs = [ pkgs.nodejs-slim ];
+              PI_EXTENSION = "${plugin}/share/tmux-plugins/agent-indicator/plugins/pi-tmux-agent-indicator.ts";
+            }
+            ''
+              node ${./tests/lib/pi-extension.mjs}
+              touch "$out"
+            '';
       });
     };
 }

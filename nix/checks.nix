@@ -56,6 +56,7 @@ let
       codex.enable = true;
       opencode.enable = true;
       omp.enable = true;
+      pi.enable = true;
     };
   };
   claudeDisabled = evalConfig {
@@ -65,6 +66,8 @@ let
   moduleDisabled = evalConfig { };
 
   script = config: name: pkgs.writeText "${name}.sh" config.home.activation.${name}.data;
+
+  piLink = config: config.home.file.".pi/agent/extensions/tmux-agent-indicator.ts".source or "";
 
   pluginDir = allEnabled.programs.tmux.agentIndicator.dir;
 in
@@ -144,6 +147,9 @@ pkgs.runCommand "tmux-agent-indicator-hm-module-check"
     # Links into the store package, so plugins resolve their scripts from it.
     [ ${lib.escapeShellArg allEnabled.xdg.configFile."opencode/plugins/opencode-tmux-agent-indicator.js".source} = ${lib.escapeShellArg "${pluginDir}/plugins/opencode-tmux-agent-indicator.js"} ]
     test -f ${pluginDir}/plugins/opencode-tmux-agent-indicator.js
+    [ ${lib.escapeShellArg (piLink allEnabled)} = ${pluginDir}/plugins/pi-tmux-agent-indicator.ts ]
+    test -f ${pluginDir}/plugins/pi-tmux-agent-indicator.ts
+    [ -z ${lib.escapeShellArg (piLink claudeDisabled)} ]
     test -f ${pluginDir}/scripts/agent-state.sh
 
     touch "$out"

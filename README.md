@@ -18,7 +18,7 @@ When the agent finishes, the window title background/foreground changes and the 
 
 The plugin tracks three states per pane: `running`, `needs-input`, and `done`.
 
-State transitions are driven by hooks. Claude Code and Codex fire hooks on prompt submit, permission request, tool completion (back to `running` after an approved permission request), and stop. OpenCode uses its plugin system, and omp an extension. Any other agent can call `agent-state.sh` directly from a wrapper script or hook.
+State transitions are driven by hooks. Claude Code and Codex fire hooks on prompt submit, permission request, tool completion (back to `running` after an approved permission request), and stop. OpenCode uses its plugin system, and omp and pi an extension. Any other agent can call `agent-state.sh` directly from a wrapper script or hook.
 
 The process fallback shows an icon while a [Rovo CLI](https://community.atlassian.com/forums/discussion/3315222/introducing-rovo-cli-beta) session is open (`rovo`, `rovo --restore`, `rovo run`, or `acli rovodev run`). If you customize `@agent-indicator-processes`, include `rovo` to enable this detection. Set a `rovo` entry in `@agent-indicator-icons` to override the default icon. The fallback detects presence only. State transitions still require hooks.
 
@@ -121,6 +121,7 @@ programs.tmux.agentIndicator = {
     codex.enable = true; # merges hooks into ~/.codex/hooks.json; trust them with /hooks
     opencode.enable = true; # links the plugin into ~/.config/opencode/plugins
     omp.enable = true; # links the extension into ~/.omp/agent/extensions
+    pi.enable = true; # links the extension into ~/.pi/agent/extensions
   };
 };
 ```
@@ -297,6 +298,7 @@ set -g @agent-indicator-state-icons ''
 # on its tty has one of these names as executable (argv[0] basename, or the
 # script basename for `node`/`bun`/`deno`/`python`/`ruby` launchers).
 # Names appearing only as arguments (`vim ~/.claude/settings.json`) do not match.
+# Add other agents you run, e.g. 'claude,codex,omp,pi'.
 set -g @agent-indicator-processes 'claude,codex,aider,cursor,opencode,rovo'
 
 # Keep pane colors until pane focus-in after done
@@ -492,6 +494,26 @@ ln -s ~/.tmux/plugins/tmux-agent-indicator/plugins/omp-tmux-agent-indicator.ts ~
 ```
 
 A copied file falls back to `$TMUX_AGENT_INDICATOR_DIR`, then `~/.tmux/plugins/tmux-agent-indicator`. Add `omp` to `@agent-indicator-processes` and `@agent-indicator-icons` to show its icon before the first event.
+
+## pi Extension
+
+`plugins/pi-tmux-agent-indicator.ts` drives the indicator from [pi](https://github.com/earendil-works/pi) lifecycle events (pi 0.84.4 or newer):
+- `agent_start`, `session_before_compact` -> `running`
+- `ui_prompt_start` -> `needs-input`, when an extension asks something through `ctx.ui` (`custom()` screens count only during a run)
+- `ui_prompt_end` -> `running`, or `off` outside a run
+- `agent_settled`, or the end of `/compact` -> `done`. `agent_end` is ignored, because a retry, a compaction or a queued message can follow it
+- `session_shutdown` -> `off`
+
+Only pi's interactive UI reports. `pi -p`, `--mode json` and `--mode rpc` load the extension too, but never change a pane's state, even when they were started from one.
+
+pi auto-loads extensions from `~/.pi/agent/extensions/`. Symlink the file so it keeps using the scripts next to it:
+
+```bash
+mkdir -p ~/.pi/agent/extensions
+ln -s ~/.tmux/plugins/tmux-agent-indicator/plugins/pi-tmux-agent-indicator.ts ~/.pi/agent/extensions/tmux-agent-indicator.ts
+```
+
+A copied file falls back to `$TMUX_AGENT_INDICATOR_DIR`, then `~/.tmux/plugins/tmux-agent-indicator`. Add `pi` to `@agent-indicator-processes` and `@agent-indicator-icons` to show its icon before the first event. pi replaces its command line with `pi`, so this fallback works however it was installed, but cannot tell the interactive UI from `pi --mode rpc` on the same terminal.
 
 ## License
 

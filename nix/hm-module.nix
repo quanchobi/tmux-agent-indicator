@@ -130,7 +130,7 @@ in
       default = { };
       example = literalExpression ''
         {
-          processes = "claude,codex,aider,cursor,opencode,omp";
+          processes = "claude,codex,aider,cursor,opencode,rovo,omp,pi";
           icons = "claude=🤖,codex=🧠,default=🤖";
           notification-enabled = false;
           done-window-title-bg = "red";
@@ -162,6 +162,7 @@ in
       codex.enable = mkEnableOption "Codex hooks, merged into ~/.codex/hooks.json (trust them with /hooks in Codex)";
       opencode.enable = mkEnableOption "the OpenCode plugin in ~/.config/opencode/plugins";
       omp.enable = mkEnableOption "the omp extension in ~/.omp/agent/extensions";
+      pi.enable = mkEnableOption "the pi extension in ~/.pi/agent/extensions";
     };
   };
 
@@ -204,6 +205,12 @@ in
       (mkIf cfg.integrations.omp.enable {
         home.file.".omp/agent/extensions/tmux-agent-indicator.ts".source =
           "${pluginDir}/plugins/omp-tmux-agent-indicator.ts";
+      })
+
+      # Likewise for pi.
+      (mkIf cfg.integrations.pi.enable {
+        home.file.".pi/agent/extensions/tmux-agent-indicator.ts".source =
+          "${pluginDir}/plugins/pi-tmux-agent-indicator.ts";
       })
     ]))
   ];

@@ -152,3 +152,21 @@ tmux_cmd set -g @agent-indicator-processes 'codex'
 check_process 'rovo run' ''
 
 pass "Rovo process fallback in current and other panes"
+
+# pi sets its process title, so ps shows a bare, padded `pi` whatever started it
+# (node on a Nix store path, an npm shim, a binary).
+tmux_cmd set -g @agent-indicator-icons 'pi=P,codex=C,default=?'
+tmux_cmd set -g @agent-indicator-processes 'codex, pi'
+check_process 'pi' P
+check_process 'pi                                        ' P
+check_process '/usr/local/bin/pi --resume' P
+check_process 'node /usr/local/bin/pi' P
+check_process 'pip install pi' ''
+check_process 'python3 /usr/bin/pip install pi' ''
+check_process '/usr/bin/pipewire' ''
+check_process 'pipewire-pulse' ''
+check_process 'vim /home/me/pi' ''
+tmux_cmd set -g @agent-indicator-processes 'codex'
+check_process 'pi' ''
+
+pass "pi process fallback"

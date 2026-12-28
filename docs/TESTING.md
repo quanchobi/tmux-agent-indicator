@@ -37,6 +37,7 @@ Run individual checks:
 ./tests/test-empty-value-semantics.sh    # '' skips a property, 'default' resets it
 ./tests/test-running-clean-slate.sh     # running resets stale done/needs-input styling; fast path
 ./tests/test-hook-dedupe.sh             # reload replaces hooks from any install path
+./tests/test-pi-extension.sh            # pi events to pane states; skipped if node cannot run TypeScript (nix flake check always runs it)
 ```
 
 Check live provider limits without the tmux cache:
